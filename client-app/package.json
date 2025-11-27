@@ -1,0 +1,29 @@
+{
+  "name": "keycloak-saml-client-demo",
+  "version": "1.0.0",
+  "description": "Keycloak SAML 2.0 Client Demo Application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "passport": "^0.7.0",
+    "passport-saml": "^3.2.4",
+    "xml2js": "^0.6.2",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "keycloak",
+    "saml",
+    "demo"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+
