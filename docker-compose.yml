@@ -29,6 +29,7 @@ services:
       KEYCLOAK_REALM: myrealm
       KEYCLOAK_CLIENT_ID: myapp-saml
       NODE_ENV: development
+      DISPLAY: ${DISPLAY:-:0}  # X11 디스플레이 (headless 모드 사용 시 불필요)
     depends_on:
       keycloak:
         condition: service_started
@@ -37,6 +38,7 @@ services:
     volumes:
       - ./client-app:/app
       - /app/node_modules
+      - ./screenshots:/app/screenshots
 
 networks:
   keycloak-network:

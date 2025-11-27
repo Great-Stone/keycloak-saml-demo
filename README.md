@@ -5,10 +5,8 @@ This demo is a complete, executable example for validating SAML 2.0 authenticati
 ## 📋 Table of Contents
 
 - [Overview](#overview)
-- [Architecture](#architecture)
-- [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
-- [Flow Diagram](#flow-diagram)
+- [Architecture](#architecture)
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
 
@@ -20,6 +18,79 @@ This demo includes:
 - **Node.js Express Client App**: SAML Service Provider (SP) application
 - **Automated Setup**: Automatic creation of Realm, SAML Client, and test user
 - **Docker Compose**: Run all services at once
+
+### ⚠️ Important Notes
+
+- **Signature Validation Disabled**: This demo disables SAML signature validation for demonstration purposes. See [SAML Signature Configuration](#-important-saml-signature-configuration) section for details.
+- **Manual Configuration Required**: After running the setup script, you must manually configure "Client Signature Required" to OFF in Keycloak Admin Console (Keys tab).
+- **Production Use**: This configuration is **NOT recommended for production**. Enable signature validation and follow security best practices for production deployments.
+
+## Demo Screenshots
+
+### Demo Animation
+
+![Demo Animation](screenshots/demo.gif)
+
+## Quick Start
+
+### 1. Start Services
+
+```bash
+# Start all services (Keycloak + Client App)
+docker compose up -d
+
+# Wait for Keycloak to fully start (approximately 30-60 seconds)
+# Check logs: docker compose logs -f keycloak
+```
+
+### 2. Setup Keycloak
+
+Wait for Keycloak to fully start, then run the setup script:
+
+```bash
+# Grant execute permission (if needed)
+chmod +x setup-keycloak.sh
+
+# Run Keycloak setup
+./setup-keycloak.sh
+```
+
+**Windows/WSL:**
+```bash
+wsl bash setup-keycloak.sh
+```
+
+This script automatically creates:
+- Realm: `myrealm`
+- SAML Client: `myapp-saml`
+- Test user: `testuser` (password: `test123`)
+
+### 3. Manual Configuration (Required)
+
+After running the setup script, you **must** manually configure in Keycloak Admin Console:
+
+1. Access http://localhost:8080 → Login (admin/admin)
+2. Select Realm `myrealm`
+3. Clients → Select `myapp-saml`
+4. Go to **Keys** tab
+5. Set **Client Signature Required** to **OFF**
+6. Click **Save**
+
+**Why this is required:**
+- The `kcadm.sh` CLI cannot directly set this option
+- If not set to OFF, you will see "Invalid Request" errors when attempting to log in
+
+### 4. Access Application
+
+- **Client App**: http://localhost:8081
+- **Keycloak Admin Console**: http://localhost:8080 (admin/admin)
+
+### 5. Test Login
+
+1. Access http://localhost:8081
+2. Click "Login" button
+3. Enter credentials: `testuser` / `test123`
+4. Verify user information is displayed after login
 
 ## Architecture
 
@@ -40,132 +111,6 @@ graph TB
     APP -->|6. User Info| USER
 ```
 
-## Prerequisites
-
-- **Docker** and **Docker Compose** (WSL Docker environment supported)
-- **Bash** (for script execution)
-- **curl** (for testing, optional)
-
-### WSL Docker Verification
-
-```bash
-# Verify Docker is running properly
-docker --version
-docker-compose --version
-
-# Check Docker service status (WSL)
-sudo service docker status
-```
-
-## Quick Start
-
-### 1. Start Full Stack
-
-```bash
-# Start all services (Keycloak + Client App)
-docker-compose up -d
-
-# Check logs
-docker-compose logs -f
-```
-
-### 2. Keycloak Setup
-
-Wait for Keycloak to fully start (approximately 30-60 seconds), then run the setup script:
-
-**WSL/Linux Environment:**
-```bash
-# Grant execute permission to script
-chmod +x setup-keycloak.sh
-
-# Run Keycloak setup
-./setup-keycloak.sh
-```
-
-**Windows PowerShell Environment:**
-```powershell
-# Run via WSL
-wsl bash setup-keycloak.sh
-
-# Or run directly with bash (Git Bash, etc.)
-bash setup-keycloak.sh
-```
-
-This script automatically creates:
-- Realm: `myrealm`
-- SAML Client: `myapp-saml`
-- Test user: `testuser` (password: `test123`)
-
-### 3. Access Application
-
-Access the following URLs in your browser:
-
-- **Client App**: http://localhost:8081
-- **Keycloak Admin Console**: http://localhost:8080
-  - Username: `admin`
-  - Password: `admin`
-
-### 4. Run Tests
-
-**WSL/Linux Environment:**
-```bash
-# Run test script
-chmod +x test.sh
-./test.sh
-```
-
-**Windows PowerShell Environment:**
-```powershell
-# Run via WSL
-wsl bash test.sh
-
-# Or run directly with bash
-bash test.sh
-```
-
-### 5. Verification Steps
-
-Follow these steps to verify the demo:
-
-```bash
-# 1. Navigate to directory in WSL
-cd /mnt/d/workspaces/docmoa/test_field/Keycloak/saml-demo
-
-# 2. Start services
-docker compose up -d
-
-# 3. Wait for Keycloak to fully start (approximately 30-60 seconds)
-# Check logs: docker compose logs -f keycloak
-
-# 4. Setup Keycloak (Create Realm, SAML Client, User)
-bash setup-keycloak.sh
-
-# 5. Restart Client App (after Realm is created)
-docker compose restart client-app
-
-# 6. Run test script
-bash test.sh
-
-# 7. Check in browser
-# http://localhost:8081
-```
-
-### Expected Results
-
-You should see the following results:
-
-- ✅ Keycloak server: http://localhost:8080 (running normally)
-- ✅ Client App: http://localhost:8081 (running normally)
-- ✅ Realm `myrealm` created successfully
-- ✅ SAML Client `myapp-saml` created successfully
-- ✅ Test user `testuser` created successfully
-
-**Test User Information:**
-- Username: `testuser`
-- Password: `test123`
-
-## Flow Diagram
-
 ### SAML 2.0 Authentication Flow
 
 ```mermaid
@@ -183,29 +128,17 @@ sequenceDiagram
     IdP->>IdP: 7. Verify Authentication
     IdP->>User: 8. POST SAML Response<br/>(with Assertion)
     User->>SP: 9. POST /myapp/saml/acs<br/>(SAML Response)
-    SP->>SP: 10. Verify SAML Assertion
+    SP->>SP: 10. Parse SAML Assertion
     SP->>SP: 11. Extract User Info
     SP->>User: 12. Create Session and Display Home Page
 ```
-
-### Detailed Step Description
-
-1. **User Login Request**: User accesses the `/myapp/saml/login` endpoint of the client app
-2. **SAML AuthnRequest Generation**: Service Provider generates SAML Authentication Request
-3. **Redirect to Keycloak**: Service Provider redirects user to Keycloak with SAML AuthnRequest
-4. **Keycloak Authentication Page**: User enters credentials on Keycloak login page
-5. **Authentication Processing**: Keycloak verifies user credentials
-6. **SAML Response Generation**: Keycloak generates SAML Response with signed Assertion
-7. **Assertion Delivery**: SAML Response is POSTed back to Service Provider's Assertion Consumer Service (ACS)
-8. **Assertion Verification**: Service Provider verifies SAML Assertion signature and extracts user information
-9. **Session Creation**: Store user information in session and display home page
 
 ## Testing
 
 ### Automated Testing
 
 ```bash
-# Run test script
+chmod +x test.sh
 ./test.sh
 ```
 
@@ -216,67 +149,84 @@ Test Items:
 - ✅ SAML Metadata Verification
 - ✅ SAML Client Configuration Verification
 
-**Example Test Script Output:**
-
-```bash
-==========================================
-Keycloak SAML 2.0 Demo Test
-==========================================
-
-1. Keycloak Health Check...
-   ✓ Keycloak server is running normally.
-
-2. Client App Health Check...
-   ✓ Client app is running normally.
-   Response: {"status":"ok","saml_initialized":true,"timestamp":"2025-11-27T..."}
-
-3. Realm Verification...
-   ✓ Realm 'myrealm' is configured correctly.
-   Issuer: http://localhost:8080/realms/myrealm
-
-4. SAML Metadata Verification...
-   ✓ SAML metadata can be retrieved successfully.
-   Entity ID: http://localhost:8080/realms/myrealm
-
-5. Client Verification...
-   ✓ SAML configuration is complete.
-
-==========================================
-All tests passed!
-==========================================
-```
-
 ### Manual Testing
 
-1. **Browser Testing**:
-   - Access http://localhost:8081
-   - Click "Login" button
-   - Enter the following information on Keycloak login page:
-     - Username: `testuser`
-     - Password: `test123`
-   - After successful login, verify user information
+```bash
+# Health Check
+curl http://localhost:8081/health
 
-2. **API Testing**:
+# SAML Metadata
+curl http://localhost:8080/realms/myrealm/protocol/saml/descriptor
+```
+
+## Troubleshooting
+
+### Keycloak Not Starting
+
+```bash
+# Check logs
+docker compose logs keycloak
+
+# Restart
+docker compose restart keycloak
+```
+
+### Client App Cannot Connect
+
+```bash
+# Check logs
+docker compose logs client-app
+
+# Restart
+docker compose restart client-app
+```
+
+### "Invalid Request" Error
+
+This usually means "Client Signature Required" is not set to OFF. Follow the manual configuration steps in [Quick Start](#3-manual-configuration-required).
+
+### SAML Authentication Fails
+
+1. **Verify Client Configuration** in Keycloak Admin Console:
+   - Valid Redirect URIs: `http://localhost:8081/myapp/*`
+   - Master SAML Processing URL: `http://localhost:8081/myapp/saml/acs`
+   - Name ID Format: `email`
+
+2. **Check Logs**:
    ```bash
-   # Health Check
-   curl http://localhost:8081/health
-   
-   # Keycloak Realm Verification
-   curl http://localhost:8080/realms/myrealm/.well-known/openid-configuration
-   
-   # SAML Metadata
-   curl http://localhost:8080/realms/myrealm/protocol/saml/descriptor
+   docker compose logs client-app
+   docker compose logs keycloak | grep -i saml
    ```
 
-**Example Health Check API Response:**
+### ⚠️ Important: SAML Signature Configuration
 
-```json
-{
-  "status": "ok",
-  "saml_initialized": true,
-  "timestamp": "2025-11-27T12:00:00.000Z"
-}
-```
+This demo is configured with **signature validation disabled** for demonstration purposes. In production environments, you should enable signature validation for security.
+
+#### Current Configuration (Demo Mode)
+
+- **Sign Documents**: OFF
+- **Sign Assertions**: OFF
+- **Client Signature Required**: OFF (must be set manually)
+
+#### Production Recommendations
+
+For production use:
+
+1. **Enable Signature Validation**:
+   - Set "Sign Documents" to ON
+   - Set "Sign Assertions" to ON
+   - Set "Client Signature Required" to ON (if client signing is required)
+
+2. **Update Client Application**:
+   - Remove the signature validation bypass code in `client-app/server.js`
+   - Ensure `wantAssertionsSigned: true` and `wantMessageSigned: true` in SAML configuration
+   - Implement proper certificate validation
+
+3. **Security Best Practices**:
+   - Use HTTPS for all SAML communications
+   - Validate SAML assertion expiration times
+   - Implement replay attack prevention (InResponseTo validation)
+   - Use proper certificate management
 
 ## File Structure
 
@@ -295,119 +245,21 @@ saml-demo/
 
 ## Environment Variables
 
-### Docker Compose Environment Variables
-
-- `KEYCLOAK_ADMIN`: Keycloak administrator username (default: `admin`)
-- `KEYCLOAK_ADMIN_PASSWORD`: Keycloak administrator password (default: `admin`)
-
-### Client App Environment Variables
-
+- `KEYCLOAK_ADMIN`: Keycloak admin username (default: `admin`)
+- `KEYCLOAK_ADMIN_PASSWORD`: Keycloak admin password (default: `admin`)
 - `KEYCLOAK_URL`: Keycloak server URL (default: `http://keycloak:8080`)
 - `KEYCLOAK_REALM`: Realm name (default: `myrealm`)
 - `KEYCLOAK_CLIENT_ID`: Client ID (default: `myapp-saml`)
 - `PORT`: Client app port (default: `8081`)
 
-## Troubleshooting
-
-### Keycloak Not Starting
-
-```bash
-# Check Keycloak logs
-docker-compose logs keycloak
-
-# Restart Keycloak container
-docker-compose restart keycloak
-```
-
-### Client App Cannot Connect to Keycloak
-
-```bash
-# Check network
-docker network ls
-docker network inspect saml-demo_keycloak-network
-
-# Check client app logs
-docker-compose logs client-app
-```
-
-### Realm or SAML Client Not Created
-
-```bash
-# Wait for Keycloak to fully start (maximum 120 seconds)
-# setup-keycloak.sh script waits automatically, but you can verify manually:
-
-curl -f http://localhost:8080/realms/master/.well-known/openid-configuration
-
-# Re-run setup script when ready
-bash setup-keycloak.sh
-```
-
-### SAML Assertion Verification Failed
-
-If SAML authentication fails, check:
-
-1. **SAML Metadata**: Ensure Keycloak SAML metadata is accessible
-   ```bash
-   curl http://localhost:8080/realms/myrealm/protocol/saml/descriptor
-   ```
-
-2. **Client Configuration**: Verify SAML client settings in Keycloak Admin Console
-   - Redirect URIs: `http://localhost:8081/myapp/*`
-   - Name ID Format: `email`
-   - Assertion Signer: `KEYCLOAK`
-
-3. **Application Logs**: Check client app logs for SAML errors
-   ```bash
-   docker-compose logs client-app
-   ```
-
-### Known Issues and Solutions
-
-This demo discovered and resolved the following issues during verification:
-
-1. **Health Check Endpoint Issue**
-   - Keycloak 26.x returns 404 for `/health/ready` endpoint
-   - Solution: Use `/realms/master/.well-known/openid-configuration`
-
-2. **Docker Compose Configuration**
-   - `version: '3.8'` attribute causes obsolete warning
-   - Solution: Remove version attribute (latest Docker Compose doesn't require version)
-
-3. **Client App Initialization Timing**
-   - Client-app starts before Keycloak is fully ready, causing connection failure
-   - Solution: Added retry logic (maximum 30 attempts, 2-second intervals)
-
-4. **SAML Metadata Parsing**
-   - SAML metadata XML parsing requires proper handling
-   - Solution: Implemented XML parsing for SSO URL and certificate extraction
-
-### Port Conflicts
-
-If other applications are using ports 8080 or 8081:
-
-```yaml
-# Change ports in docker-compose.yml
-ports:
-  - "8081:8080"  # Keycloak
-  - "8082:8081"  # Client App
-```
-
-And modify `KEYCLOAK_URL` environment variable in `setup-keycloak.sh`:
-
-```bash
-KEYCLOAK_URL=http://localhost:8081 ./setup-keycloak.sh
-```
-
 ## Cleanup
-
-To clean up all containers and resources:
 
 ```bash
 # Stop and remove containers
-docker-compose down
+docker compose down
 
 # Also remove volumes
-docker-compose down -v
+docker compose down -v
 ```
 
 ## References
@@ -421,4 +273,3 @@ docker-compose down -v
 ## License
 
 MIT
-
